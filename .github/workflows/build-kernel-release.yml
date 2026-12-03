@@ -63,6 +63,11 @@ on:
         description: 'Custom kernel build timestamp for uname -a (e.g. "Tue Feb 10 10:01:02 UTC 2026"). Leave empty for current time.'
         type: string
         default: ''
+      device_filter:
+        description: 'Only build these model names (comma separated, empty = all)'
+        required: false
+        type: string
+        default: ''
       android12-5_10_susfs_branch_or_commit:
         description: 'Enter SusFS Branch or commit hash for android12-5.10'
         type: string
@@ -176,6 +181,11 @@ jobs:
           esac
           
           filtered=$(jq -c "$jq_filter" matrix.json)
+          device_filter='${{ github.event.inputs.device_filter }}'
+          if [ -n "$device_filter" ]; then
+            filtered=$(echo "$filtered" | jq -c --arg f "$device_filter" 'map(select(.model as $m | ($f | split(",") | map(gsub("^ +| +$"; "")) | index($m) != null)))')
+            echo "ℹ️  Device filter applied: $device_filter"
+          fi
           count=$(jq 'length' <<<"$filtered")
           
           filtered=$(echo "$filtered" | jq '
